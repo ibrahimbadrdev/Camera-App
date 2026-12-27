@@ -1,0 +1,123 @@
+<resources>
+    <string name="app_name">MyCamera</string>
+
+    <!-- Modes -->
+    <string name="mode_photo">Photo</string>
+    <string name="mode_video">Video</string>
+
+    <!-- Permissions -->
+    <string name="permission_title">Ready to shoot</string>
+    <string name="permission_subtitle">MyCamera works completely offline and saves everything straight to DCIM/MyCamera.</string>
+    <string name="permission_camera_title">Camera</string>
+    <string name="permission_camera_desc">Required for live preview, photos, and video recording.</string>
+    <string name="permission_mic_title">Microphone</string>
+    <string name="permission_mic_desc">Optional — needed to record sound in videos.</string>
+    <string name="permission_allow_button">Allow Access</string>
+    <string name="permission_denied_title">Camera access needed</string>
+    <string name="permission_denied_desc">Camera permission is currently turned off. Open App Settings → Permissions → Camera and select &quot;Allow only while using the app&quot; to start taking photos.</string>
+    <string name="permission_retry_button">Try Again</string>
+    <string name="permission_open_settings">Open Settings</string>
+    <string name="mic_denied_banner">Mic off — video saves silently. Tap to enable</string>
+    <string name="mic_denied_dialog_title">Enable microphone for sound</string>
+    <string name="mic_denied_dialog_desc">To record audio with your videos, allow Microphone access in App Settings → Permissions → Microphone.</string>
+    <string name="dialog_dismiss">Not now</string>
+    <string name="dialog_cancel">Cancel</string>
+    <string name="dialog_delete">Delete</string>
+
+    <!-- Controls & Content Descriptions -->
+    <string name="cd_shutter_photo">Take photo</string>
+    <string name="cd_shutter_video_start">Start video recording</string>
+    <string name="cd_shutter_video_stop">Stop video recording</string>
+    <string name="cd_video_pause">Pause recording</string>
+    <string name="cd_video_resume">Resume recording</string>
+    <string name="cd_switch_camera">Switch camera</string>
+    <string name="cd_flash_off">Flash off</string>
+    <string name="cd_flash_auto">Flash auto</string>
+    <string name="cd_flash_on">Flash on</string>
+    <string name="cd_torch_toggle">Toggle video torch</string>
+    <string name="cd_screen_flash_toggle">Toggle selfie screen flash</string>
+    <string name="cd_timer_control">Self-timer</string>
+    <string name="cd_grid_toggle">Toggle grid lines</string>
+    <string name="cd_settings">Camera settings</string>
+    <string name="cd_exposure">Brightness adjustment</string>
+    <string name="cd_filters">Color filters</string>
+    <string name="cd_last_media">Open latest photo or video</string>
+    <string name="cd_cancel_timer">Cancel countdown</string>
+    <string name="cd_back">Back to camera</string>
+    <string name="cd_share">Share media</string>
+    <string name="cd_open_gallery">Open in gallery app</string>
+    <string name="cd_delete">Delete media</string>
+    <string name="cd_prev_media">Previous item</string>
+    <string name="cd_next_media">Next item</string>
+    <string name="cd_play_video">Play video</string>
+    <string name="cd_pause_video">Pause video</string>
+
+    <!-- Labels -->
+    <string name="timer_off">Off</string>
+    <string name="timer_3s">3s</string>
+    <string name="timer_10s">10s</string>
+    <string name="flash_off">Off</string>
+    <string name="flash_auto">Auto</string>
+    <string name="flash_on">On</string>
+    <string name="flash_torch">Torch</string>
+    <string name="flash_screen">Screen</string>
+    <string name="filter_normal">Normal</string>
+    <string name="filter_warm">Warm</string>
+    <string name="filter_cool">Cool</string>
+    <string name="filter_bw">B&amp;W</string>
+    <string name="filter_vintage">Vintage</string>
+    <string name="exposure_label">EV</string>
+    <string name="exposure_reset">Reset</string>
+    <string name="zoom_1x">1x</string>
+    <string name="zoom_2x">2x</string>
+    <string name="cancel_timer">Cancel</string>
+    <string name="saving_photo">Saving…</string>
+    <string name="saved_to_folder">Saved to DCIM/MyCamera</string>
+    <string name="video_saved">Video saved</string>
+    <string name="video_recording_error">Could not record video</string>
+    <string name="photo_capture_error">Could not take photo</string>
+    <string name="camera_unavailable">Camera is unavailable right now</string>
+    <string name="camera_retry">Retry</string>
+    <string name="no_media_yet">No photos or videos yet</string>
+    <string name="no_media_hint">Captures saved to DCIM/MyCamera will appear here.</string>
+    <string name="delete_confirm_title">Delete this item?</string>
+    <string name="delete_confirm_desc">This permanently removes it from DCIM/MyCamera.</string>
+    <string name="item_deleted">Deleted</string>
+    <string name="delete_failed">Could not delete this item</string>
+    <string name="no_app_to_open">No gallery app available</string>
+    <string name="share_chooser_title">Share with</string>
+
+    <!-- Settings Sheet -->
+    <string name="settings_title">Camera Settings</string>
+    <string name="setting_mirror_selfie">Mirror selfies</string>
+    <string name="setting_mirror_selfie_desc">Flip front camera photos horizontally like a mirror.</string>
+    <string name="setting_grid">Grid lines</string>
+    <string name="setting_grid_desc">Show rule-of-thirds guides on the preview.</string>
+    <string name="setting_save_location">Save folder</string>
+    <string name="setting_save_location_value">DCIM/MyCamera</string>
+    <string name="setting_volume_shutter">Volume buttons</string>
+    <string name="setting_volume_shutter_value">Press volume up or down to shoot.</string>
+    <string name="setting_video_quality">Video quality</string>
+    <string name="setting_photo_resolution">Photo resolution</string>
+    <string name="setting_camera_info_back">Back camera</string>
+    <string name="setting_camera_info_front">Front camera</string>
+    <string name="resolution_highest">Max available (%1$s)</string>
+    <string name="resolution_auto">Max available</string>
+
+    <!-- Histogram -->
+    <string name="histogram_label">LUM</string>
+    <string name="histogram_clip">CLIP</string>
+    <string name="histogram_low">LOW</string>
+    <string name="cd_histogram">Live luminance histogram. Tap to adjust exposure.</string>
+    <string name="setting_histogram">Luminance histogram</string>
+    <string name="setting_histogram_desc">Show real-time brightness graph to check exposure.</string>
+    <string name="histogram_toggle_chip">Histogram</string>
+
+    <!-- Quick Preview Overlay -->
+    <string name="quick_preview_title">Latest Capture</string>
+    <string name="quick_preview_share">Share</string>
+    <string name="quick_preview_open">Open</string>
+    <string name="quick_preview_tap_open">Tap to zoom</string>
+    <string name="quick_preview_tap_play">Tap to play</string>
+    <string name="cd_quick_preview_close">Close quick preview</string>
+</resources>

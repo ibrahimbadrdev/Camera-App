@@ -1,0 +1,6 @@
+{
+  "name": "MyCamera",
+  "description": "Fast, lightweight offline camera app for high-resolution photos and 1080p video.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
