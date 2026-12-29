@@ -1,0 +1,1324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MyCamera — Fast, Lightweight Offline Camera for Android</title>
+  <meta name="description" content="MyCamera is a fast, clean, offline Android camera app with high-resolution photo capture, 1080p video, real-time luminance histogram, matching filters, and one-handed controls." />
+  <meta name="theme-color" content="#000000" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-black: #000000;
+      --bg-obsidian: #0e1013;
+      --bg-surface: #171a20;
+      --bg-surface-2: #222730;
+      --glass: rgba(18, 20, 25, 0.78);
+      --hairline: rgba(255, 255, 255, 0.14);
+      --hairline-soft: rgba(255, 255, 255, 0.08);
+      --text-white: #f5f7fa;
+      --text-muted: #b4bac5;
+      --text-dim: #7b8392;
+      --amber: #ffc83d;
+      --amber-soft: rgba(255, 200, 61, 0.16);
+      --amber-border: rgba(255, 200, 61, 0.55);
+      --red: #ff3b4e;
+      --red-soft: rgba(255, 59, 78, 0.18);
+      --cool: #6ab8e8;
+      --radius-lg: 24px;
+      --radius-md: 18px;
+      --radius-sm: 12px;
+      --sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg-black);
+      color: var(--text-white);
+      font-family: var(--sans);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* Ambient optical glow */
+    .ambient {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(640px 420px at 78% 18%, rgba(255, 200, 61, 0.11), transparent 65%),
+        radial-gradient(520px 380px at 14% 72%, rgba(106, 184, 232, 0.07), transparent 65%),
+        linear-gradient(180deg, #0b0d10 0%, #000000 50%, #050608 100%);
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      width: min(1140px, calc(100% - 40px));
+      margin: 0 auto;
+    }
+
+    /* Navbar */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      background: rgba(0, 0, 0, 0.65);
+      border-bottom: 1px solid var(--hairline-soft);
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 70px;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--text-white);
+      font-weight: 700;
+      font-size: 1.05rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      background: #111518;
+      border: 1px solid var(--hairline);
+      display: grid;
+      place-items: center;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+    }
+
+    .nav-links a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.92rem;
+      font-weight: 500;
+      transition: color 0.18s ease;
+    }
+
+    .nav-links a:hover { color: var(--text-white); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      border: 0;
+      border-radius: 14px;
+      font-family: var(--sans);
+      font-weight: 700;
+      font-size: 0.95rem;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.18s ease, border-color 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .btn:active { transform: scale(0.97); }
+
+    .btn-primary {
+      background: var(--amber);
+      color: #000000;
+      padding: 14px 24px;
+      box-shadow: 0 10px 30px rgba(255, 200, 61, 0.22);
+    }
+
+    .btn-primary:hover { background: #ffd463; transform: translateY(-1px); }
+
+    .btn-nav {
+      padding: 10px 18px;
+      font-size: 0.86rem;
+      border-radius: 12px;
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-white);
+      border: 1px solid var(--hairline);
+      padding: 14px 22px;
+    }
+
+    .btn-ghost:hover {
+      background: rgba(255, 255, 255, 0.11);
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+
+    /* Hero */
+    .hero {
+      padding: 64px 0 88px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+      gap: 56px;
+      align-items: center;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--amber-soft);
+      border: 1px solid var(--amber-border);
+      color: var(--amber);
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 22px;
+    }
+
+    .eyebrow-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--amber);
+    }
+
+    h1 {
+      margin: 0 0 18px;
+      font-size: clamp(2.4rem, 4.9vw, 3.85rem);
+      line-height: 1.07;
+      letter-spacing: -0.04em;
+      font-weight: 800;
+    }
+
+    h1 span { color: var(--amber); }
+
+    .hero-copy {
+      margin: 0 0 32px;
+      max-width: 520px;
+      color: var(--text-muted);
+      font-size: 1.08rem;
+      line-height: 1.65;
+    }
+
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .download-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px 20px;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--text-dim);
+      margin-bottom: 34px;
+    }
+
+    .download-meta span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .spec-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      max-width: 520px;
+    }
+
+    .spec-card {
+      background: var(--bg-obsidian);
+      border: 1px solid var(--hairline-soft);
+      border-radius: 16px;
+      padding: 14px 16px;
+    }
+
+    .spec-val {
+      font-family: var(--mono);
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text-white);
+      margin-bottom: 2px;
+    }
+
+    .spec-label {
+      font-size: 0.78rem;
+      color: var(--text-dim);
+    }
+
+    /* Interactive Phone Mockup */
+    .phone-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .phone-frame {
+      position: relative;
+      width: 316px;
+      height: 648px;
+      border-radius: 44px;
+      padding: 11px;
+      background: linear-gradient(145deg, #2b303a 0%, #111419 45%, #1d2128 100%);
+      box-shadow:
+        0 40px 100px rgba(0, 0, 0, 0.85),
+        0 0 0 1px rgba(255, 255, 255, 0.14),
+        inset 0 1px 1px rgba(255, 255, 255, 0.22);
+    }
+
+    .phone-screen {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 34px;
+      overflow: hidden;
+      background: #000000;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .viewfinder-scene {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(240px 180px at 70% 24%, #ffdca0 0%, rgba(255, 191, 105, 0.48) 38%, transparent 72%),
+        linear-gradient(178deg, #233349 0%, #445a73 28%, #8d746b 50%, #3d332f 51%, #1a1f24 72%, #07090b 100%);
+      transition: filter 0.25s ease, transform 0.28s ease;
+    }
+
+    /* Stylized horizon mountains & soft lake reflection */
+    .viewfinder-scene::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 38%;
+      height: 22%;
+      clip-path: polygon(0 100%, 0 70%, 16% 32%, 34% 64%, 52% 18%, 70% 56%, 86% 28%, 100% 62%, 100% 100%);
+      background-color: rgba(18, 22, 30, 0.72);
+    }
+
+    .viewfinder-scene::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 60%;
+      width: 110px;
+      height: 110px;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 222, 160, 0.16), transparent 70%);
+    }
+
+    .phone-notch {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #060708;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      z-index: 15;
+    }
+
+    .grid-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .grid-overlay.on { opacity: 1; }
+    .grid-overlay span { position: absolute; background: rgba(255, 255, 255, 0.38); }
+    .grid-v1 { left: 33.33%; top: 0; bottom: 0; width: 1px; }
+    .grid-v2 { left: 66.66%; top: 0; bottom: 0; width: 1px; }
+    .grid-h1 { top: 33.33%; left: 0; right: 0; height: 1px; }
+    .grid-h2 { top: 66.66%; left: 0; right: 0; height: 1px; }
+
+    .mock-topbar {
+      position: relative;
+      z-index: 6;
+      padding: 32px 14px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0.72), transparent);
+    }
+
+    .mock-pill {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid var(--hairline);
+      background: var(--glass);
+      color: var(--text-white);
+      display: grid;
+      place-items: center;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+
+    .mock-pill.active {
+      color: var(--amber);
+      border-color: var(--amber-border);
+      background: var(--amber-soft);
+    }
+
+    .rec-pill {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.76);
+      border: 1px solid rgba(255, 59, 78, 0.75);
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: var(--text-white);
+    }
+
+    .rec-pill.on { display: inline-flex; }
+    .rec-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--red);
+      animation: pulse 1.1s infinite ease-in-out;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.25; }
+    }
+
+    /* Live Histogram HUD inside mockup */
+    .mock-histogram {
+      position: relative;
+      z-index: 6;
+      margin: 4px 0 0 12px;
+      width: 112px;
+      height: 54px;
+      border-radius: 12px;
+      background: rgba(14, 16, 20, 0.76);
+      border: 1px solid var(--hairline);
+      padding: 5px 7px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .mock-histogram.clip { border-color: var(--amber-border); }
+    .mock-histogram.low { border-color: rgba(106, 184, 232, 0.65); }
+
+    .hist-head {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 0.56rem;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+    }
+
+    .hist-badge { color: var(--amber); font-weight: 700; }
+    .hist-badge.low { color: var(--cool); }
+
+    #histCanvas {
+      width: 100%;
+      height: 30px;
+      display: block;
+    }
+
+    .mock-bottom {
+      margin-top: auto;
+      position: relative;
+      z-index: 6;
+      padding: 16px 14px 20px;
+      background: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.74) 36%, #000000 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .mock-ev-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--glass);
+      border: 1px solid var(--hairline-soft);
+      border-radius: 12px;
+      padding: 5px 10px;
+      font-family: var(--mono);
+      font-size: 0.66rem;
+      color: var(--amber);
+    }
+
+    .mock-ev-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--amber);
+      height: 3px;
+      cursor: pointer;
+    }
+
+    .mock-filters {
+      width: 100%;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+
+    .mock-filters::-webkit-scrollbar { display: none; }
+
+    .f-chip {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      border: 1px solid var(--hairline);
+      background: var(--glass);
+      color: var(--text-white);
+      font-family: var(--sans);
+      font-size: 0.68rem;
+      font-weight: 600;
+      padding: 5px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .f-chip.active {
+      border-color: var(--amber);
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+
+    .f-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+    }
+
+    .mock-zoom-row {
+      display: flex;
+      gap: 4px;
+      padding: 3px;
+      border-radius: 999px;
+      background: var(--glass);
+      border: 1px solid var(--hairline);
+    }
+
+    .z-btn {
+      border: 0;
+      background: transparent;
+      color: var(--text-white);
+      font-family: var(--mono);
+      font-size: 0.66rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .z-btn.active { background: var(--amber); color: #000000; }
+
+    .mock-modes {
+      display: flex;
+      gap: 6px;
+      padding: 3px;
+      border-radius: 999px;
+      background: var(--glass);
+      border: 1px solid var(--hairline);
+    }
+
+    .m-btn {
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--mono);
+      font-size: 0.64rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      padding: 4px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .m-btn.active.photo { background: rgba(255, 255, 255, 0.14); color: var(--amber); }
+    .m-btn.active.video { background: rgba(255, 255, 255, 0.14); color: var(--red); }
+
+    .mock-shutter-row {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 12px 0;
+    }
+
+    .mock-thumb {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(255, 255, 255, 0.55);
+      background: linear-gradient(145deg, #d79c63, #2b384a);
+    }
+
+    .mock-shutter {
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      border: 3.5px solid var(--text-white);
+      display: grid;
+      place-items: center;
+      background: transparent;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+
+    .mock-shutter:active { transform: scale(0.92); }
+    .mock-shutter-inner {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: var(--text-white);
+      transition: all 0.2s ease;
+    }
+    .mock-shutter.video .mock-shutter-inner { background: var(--red); }
+    .mock-shutter.recording .mock-shutter-inner {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: var(--red);
+    }
+
+    .mock-flip {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid var(--hairline);
+      background: var(--glass);
+      color: var(--text-white);
+      display: grid;
+      place-items: center;
+    }
+
+    .phone-caption {
+      margin-top: 14px;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      text-align: center;
+    }
+
+    /* Sections */
+    section { padding: 76px 0; }
+    .section-head {
+      max-width: 620px;
+      margin-bottom: 42px;
+    }
+    .section-tag {
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      color: var(--amber);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+    h2 {
+      margin: 0 0 12px;
+      font-size: clamp(1.75rem, 3.4vw, 2.55rem);
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+    }
+    .section-desc {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 1rem;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .feature-card {
+      background: var(--bg-obsidian);
+      border: 1px solid var(--hairline-soft);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .feature-card:hover {
+      border-color: var(--hairline);
+      transform: translateY(-2px);
+    }
+
+    .f-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: var(--amber-soft);
+      border: 1px solid rgba(255, 200, 61, 0.28);
+      color: var(--amber);
+      display: grid;
+      place-items: center;
+      margin-bottom: 16px;
+    }
+
+    .feature-card h3 {
+      margin: 0 0 8px;
+      font-size: 1.05rem;
+      letter-spacing: -0.015em;
+    }
+
+    .feature-card p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 0.91rem;
+      line-height: 1.6;
+    }
+
+    /* Filter gallery strip */
+    .filter-row {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .filter-tile {
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid var(--hairline-soft);
+      background: var(--bg-obsidian);
+      cursor: pointer;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .filter-tile:hover { transform: translateY(-3px); border-color: var(--amber-border); }
+
+    .filter-preview {
+      height: 118px;
+      background:
+        radial-gradient(120px 80px at 72% 28%, #ffda9c, rgba(255, 190, 108, 0.45) 45%, transparent 72%),
+        linear-gradient(175deg, #243750 0%, #586f88 38%, #a27e70 60%, #2a282c 61%, #0c0e11 100%);
+    }
+
+    .filter-label {
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    /* Download Card */
+    .download-box {
+      background:
+        radial-gradient(480px 260px at 88% 18%, rgba(255, 200, 61, 0.14), transparent 70%),
+        var(--bg-obsidian);
+      border: 1px solid var(--hairline);
+      border-radius: 28px;
+      padding: 40px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: 36px;
+      align-items: center;
+    }
+
+    .steps {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .step {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      background: var(--bg-surface);
+      border: 1px solid var(--hairline-soft);
+      border-radius: 16px;
+      padding: 14px 16px;
+    }
+
+    .step-num {
+      flex: 0 0 28px;
+      height: 28px;
+      border-radius: 9px;
+      background: var(--amber-soft);
+      color: var(--amber);
+      font-family: var(--mono);
+      font-weight: 700;
+      font-size: 0.82rem;
+      display: grid;
+      place-items: center;
+    }
+
+    .step strong { display: block; font-size: 0.92rem; margin-bottom: 2px; }
+    .step span { font-size: 0.84rem; color: var(--text-muted); }
+
+    .note-box {
+      margin-top: 16px;
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      color: var(--text-dim);
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px dashed var(--hairline);
+    }
+
+    footer {
+      border-top: 1px solid var(--hairline-soft);
+      padding: 30px 0 42px;
+      color: var(--text-dim);
+      font-size: 0.86rem;
+    }
+
+    .footer-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    /* Responsive */
+    @media (max-width: 960px) {
+      .hero { grid-template-columns: 1fr; padding-top: 40px; text-align: center; }
+      .hero-copy { margin-inline: auto; }
+      .cta-row, .download-meta { justify-content: center; }
+      .spec-strip { margin-inline: auto; }
+      .features-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .filter-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .download-box { grid-template-columns: 1fr; padding: 28px; }
+      .nav-links { display: none; }
+    }
+
+    @media (max-width: 600px) {
+      .features-grid { grid-template-columns: 1fr; }
+      .filter-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .spec-strip { grid-template-columns: 1fr; max-width: 280px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient"></div>
+
+  <header>
+    <div class="container nav">
+      <a href="#" class="brand">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <rect x="2.5" y="2.5" width="19" height="19" rx="6" stroke="#F5F7FA" stroke-width="1.6"/>
+            <circle cx="12" cy="12" r="5.5" stroke="#F5F7FA" stroke-width="1.6"/>
+            <circle cx="12" cy="12" r="2.2" fill="#FFC83D"/>
+          </svg>
+        </span>
+        <span>MyCamera</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#features">Features</a>
+        <a href="#filters">Filters</a>
+        <a href="#download">Install Guide</a>
+      </nav>
+
+      <a href="./MyCamera-release.apk" download="MyCamera.apk" class="btn btn-primary btn-nav js-download-link">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Download APK
+      </a>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- HERO -->
+    <section class="hero">
+      <div>
+        <div class="eyebrow">
+          <span class="eyebrow-dot"></span>
+          Offline Android Camera · v1.0
+        </div>
+        <h1>Fast, sharp shots.<br /><span>Zero clutter.</span></h1>
+        <p class="hero-copy">
+          Built with Kotlin, Jetpack Compose, and CameraX for smooth one-handed shooting on everyday Android phones—including 4 GB RAM devices like the Oppo A17. No ads, no login, and nothing leaves your phone.
+        </p>
+
+        <div class="cta-row">
+          <a href="./MyCamera-release.apk" download="MyCamera.apk" class="btn btn-primary js-download-link">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Download MyCamera APK
+          </a>
+          <a href="#features" class="btn btn-ghost">Explore Features</a>
+        </div>
+
+        <div class="download-meta">
+          <span>● Android 7.0 – 15+</span>
+          <span>● Saves to DCIM/MyCamera</span>
+          <span>● 100% Offline</span>
+        </div>
+
+        <div class="spec-strip">
+          <div class="spec-card">
+            <div class="spec-val">Max MP</div>
+            <div class="spec-label">Highest sensor res</div>
+          </div>
+          <div class="spec-card">
+            <div class="spec-val">1080p</div>
+            <div class="spec-label">Video + pause/audio</div>
+          </div>
+          <div class="spec-card">
+            <div class="spec-val">4 GB</div>
+            <div class="spec-label">Low-RAM optimized</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE MOCKUP -->
+      <div class="phone-stage">
+        <div class="phone-frame" aria-label="Interactive MyCamera preview mockup">
+          <div class="phone-screen">
+            <div class="phone-notch"></div>
+            <div class="viewfinder-scene" id="scene"></div>
+            <div class="grid-overlay on" id="gridOverlay">
+              <span class="grid-v1"></span>
+              <span class="grid-v2"></span>
+              <span class="grid-h1"></span>
+              <span class="grid-h2"></span>
+            </div>
+
+            <div class="mock-topbar">
+              <button class="mock-pill" id="mockGridBtn" type="button" title="Toggle grid" aria-label="Toggle grid">⊞</button>
+              <div class="rec-pill" id="recPill"><span class="rec-dot"></span><span id="recTime">00:00</span></div>
+              <button class="mock-pill active" type="button" title="Flash auto" aria-label="Flash">⚡</button>
+            </div>
+
+            <div class="mock-histogram" id="histCard">
+              <div class="hist-head">
+                <span>LUM</span>
+                <span class="hist-badge" id="histBadge"></span>
+              </div>
+              <canvas id="histCanvas" width="196" height="60"></canvas>
+            </div>
+
+            <div class="mock-bottom">
+              <div class="mock-ev-row">
+                <span id="evLabel">EV 0.0</span>
+                <input id="evSlider" type="range" min="-2" max="2" step="0.2" value="0" aria-label="Exposure adjustment" />
+              </div>
+
+              <div class="mock-filters" id="filterRow">
+                <button class="f-chip active" data-filter="normal" type="button"><span class="f-dot" style="background:#9ea6b2"></span>Normal</button>
+                <button class="f-chip" data-filter="warm" type="button"><span class="f-dot" style="background:#f4a95b"></span>Warm</button>
+                <button class="f-chip" data-filter="cool" type="button"><span class="f-dot" style="background:#6ab8e8"></span>Cool</button>
+                <button class="f-chip" data-filter="bw" type="button"><span class="f-dot" style="background:#7a7d82"></span>B&amp;W</button>
+                <button class="f-chip" data-filter="vintage" type="button"><span class="f-dot" style="background:#c79d6d"></span>Vintage</button>
+              </div>
+
+              <div class="mock-zoom-row">
+                <button class="z-btn active" data-zoom="1" type="button">1x</button>
+                <button class="z-btn" data-zoom="2" type="button">2x</button>
+              </div>
+
+              <div class="mock-modes">
+                <button class="m-btn active photo" data-mode="photo" type="button">PHOTO</button>
+                <button class="m-btn" data-mode="video" type="button">VIDEO</button>
+              </div>
+
+              <div class="mock-shutter-row">
+                <div class="mock-thumb" title="Quick Preview"></div>
+                <button class="mock-shutter" id="mockShutter" type="button" aria-label="Test shutter button">
+                  <span class="mock-shutter-inner"></span>
+                </button>
+                <div class="mock-flip" aria-hidden="true">↻</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="phone-caption">Try the live mockup: slide EV, switch filters, toggle grid, or tap Photo / Video.</div>
+      </div>
+    </section>
+
+    <!-- FEATURES -->
+    <section id="features">
+      <div class="section-head">
+        <div class="section-tag">Engineered for Speed</div>
+        <h2>Everything you reach for. Nothing slowing you down.</h2>
+        <p class="section-desc">Designed around real hardware checks—unsupported features stay hidden instead of crashing, and heavy processing stays off the UI thread.</p>
+      </div>
+
+      <div class="features-grid">
+        <article class="feature-card">
+          <div class="f-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 17 8 11 13 15 21 6"/><line x1="3" y1="20" x2="21" y2="20"/></svg>
+          </div>
+          <h3>Real-Time Luminance Histogram</h3>
+          <p>Live brightness graph with shadow/highlight clip warnings and mean exposure marker. Samples lightweight frames with zero extra camera stream overhead.</p>
+        </article>
+
+        <article class="feature-card">
+          <div class="f-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+          </div>
+          <h3>Quick Preview Overlay</h3>
+          <p>Tap the corner thumbnail to pop open your latest shot with instant Share, Delete, or full-screen pinch-to-zoom and video playback.</p>
+        </article>
+
+        <article class="feature-card">
+          <div class="f-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+          </div>
+          <h3>Matching Preview &amp; Capture Filters</h3>
+          <p>Hardware-accelerated ColorMatrix filters—Normal, Warm, Cool, B&amp;W, and Vintage—baked identically into saved JPEGs with memory-safe decoding.</p>
+        </article>
+
+        <article class="feature-card">
+          <div class="f-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+          </div>
+          <h3>Up to 1080p Video with Sound</h3>
+          <p>Records crisp SDR video with microphone audio, live timer badge, torch toggle on the back lens, and Pause / Resume right beside the shutter.</p>
+        </article>
+
+        <article class="feature-card">
+          <div class="f-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          </div>
+          <h3>Smart Flash &amp; Selfie Screen Flash</h3>
+          <p>Off / Auto / On LED flash for the rear camera, continuous torch for video, and a warm screen-brightness flash for front camera selfies.</p>
+        </article>
+
+        <article class="feature-card">
+          <div class="f-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="6" y="3" width="12" height="18" rx="3"/><line x1="12" y1="17" x2="12" y2="17.01"/></svg>
+          </div>
+          <h3>One-Handed &amp; Upright Always</h3>
+          <p>Large shutter button, volume-key shutter, tap-to-focus (with AE fallback on fixed-focus cameras), pinch zoom, 1x/2x pills, and upright sideways saving.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- FILTERS -->
+    <section id="filters">
+      <div class="section-head">
+        <div class="section-tag">Color Profiles</div>
+        <h2>Five calibrated looks. What you see is what saves.</h2>
+        <p class="section-desc">Click any profile below to preview it live in the viewfinder mockup above.</p>
+      </div>
+
+      <div class="filter-row">
+        <div class="filter-tile" data-select-filter="normal">
+          <div class="filter-preview" style="filter:none"></div>
+          <div class="filter-label"><span>Normal</span><span style="color:var(--text-dim);font-family:var(--mono);font-size:0.72rem">RAW</span></div>
+        </div>
+        <div class="filter-tile" data-select-filter="warm">
+          <div class="filter-preview" style="filter:sepia(0.28) saturate(1.18) brightness(1.04)"></div>
+          <div class="filter-label"><span>Warm</span><span style="color:#f4a95b;font-family:var(--mono);font-size:0.72rem">SUN</span></div>
+        </div>
+        <div class="filter-tile" data-select-filter="cool">
+          <div class="filter-preview" style="filter:hue-rotate(192deg) saturate(0.85) brightness(1.02)"></div>
+          <div class="filter-label"><span>Cool</span><span style="color:#6ab8e8;font-family:var(--mono);font-size:0.72rem">ICE</span></div>
+        </div>
+        <div class="filter-tile" data-select-filter="bw">
+          <div class="filter-preview" style="filter:grayscale(1) contrast(1.18)"></div>
+          <div class="filter-label"><span>B&amp;W</span><span style="color:#9ea6b2;font-family:var(--mono);font-size:0.72rem">MONO</span></div>
+        </div>
+        <div class="filter-tile" data-select-filter="vintage">
+          <div class="filter-preview" style="filter:sepia(0.45) contrast(0.92) brightness(1.03) saturate(0.88)"></div>
+          <div class="filter-label"><span>Vintage</span><span style="color:#c79d6d;font-family:var(--mono);font-size:0.72rem">FILM</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DOWNLOAD & INSTALL -->
+    <section id="download">
+      <div class="download-box">
+        <div>
+          <div class="section-tag">Get MyCamera</div>
+          <h2>Ready to install on Android</h2>
+          <p class="section-desc" style="margin-bottom:24px">
+            Lightweight, private, and completely offline. Every photo and video saves directly to <code>DCIM/MyCamera</code> using Android MediaStore.
+          </p>
+
+          <div class="cta-row">
+            <a href="./MyCamera-release.apk" download="MyCamera.apk" class="btn btn-primary js-download-link">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Download MyCamera-release.apk
+            </a>
+          </div>
+
+          <div class="note-box">
+            Host tip: Place your exported APK next to this page as <strong>MyCamera-release.apk</strong>, or update <code>APK_DOWNLOAD_URL</code> at the bottom of <code>landing/index.html</code> to your GitHub Releases / direct host link.
+          </div>
+        </div>
+
+        <div class="steps">
+          <div class="step">
+            <div class="step-num">1</div>
+            <div>
+              <strong>Download the APK</strong>
+              <span>Tap the download button above on your Android phone (Android 7.0 or newer).</span>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">2</div>
+            <div>
+              <strong>Allow install from browser</strong>
+              <span>Open the downloaded file and allow your browser to install apps when prompted.</span>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">3</div>
+            <div>
+              <strong>Grant Camera &amp; Mic</strong>
+              <span>Open MyCamera, allow Camera (and optional Microphone for video audio), and shoot.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <span>MyCamera · Built with Kotlin, Jetpack Compose &amp; CameraX</span>
+      <span>Offline · No Ads · No Tracking · DCIM/MyCamera</span>
+    </div>
+  </footer>
+
+  <script>
+    // Replace this single constant with your public APK URL (e.g. GitHub Releases)
+    const APK_DOWNLOAD_URL = "./MyCamera-release.apk";
+
+    document.querySelectorAll(".js-download-link").forEach((el) => {
+      el.setAttribute("href", APK_DOWNLOAD_URL);
+    });
+
+    // Interactive viewfinder demo state
+    const scene = document.getElementById("scene");
+    const gridOverlay = document.getElementById("gridOverlay");
+    const mockGridBtn = document.getElementById("mockGridBtn");
+    const evSlider = document.getElementById("evSlider");
+    const evLabel = document.getElementById("evLabel");
+    const histCanvas = document.getElementById("histCanvas");
+    const histCtx = histCanvas.getContext("2d");
+    const histCard = document.getElementById("histCard");
+    const histBadge = document.getElementById("histBadge");
+    const mockShutter = document.getElementById("mockShutter");
+    const recPill = document.getElementById("recPill");
+    const recTime = document.getElementById("recTime");
+
+    const filterCss = {
+      normal: "",
+      warm: "sepia(0.28) saturate(1.18)",
+      cool: "hue-rotate(190deg) saturate(0.84)",
+      bw: "grayscale(1) contrast(1.16)",
+      vintage: "sepia(0.45) contrast(0.92) saturate(0.86)",
+    };
+
+    const filterShift = {
+      normal: 0,
+      warm: 0.05,
+      cool: -0.04,
+      bw: -0.02,
+      vintage: 0.07,
+    };
+
+    let currentFilter = "normal";
+    let currentEv = 0;
+    let currentZoom = 1;
+    let currentMode = "photo";
+    let isRecording = false;
+    let recSeconds = 0;
+    let recTimer = null;
+
+    function updateScene() {
+      const brightness = Math.max(0.45, Math.min(1.65, 1 + currentEv * 0.25));
+      scene.style.filter = `brightness(${brightness}) ${filterCss[currentFilter]}`;
+      scene.style.transform = `scale(${currentZoom === 2 ? 1.55 : 1})`;
+      evLabel.textContent = `EV ${currentEv > 0 ? "+" : ""}${currentEv.toFixed(1)}`;
+      drawHistogram();
+    }
+
+    function drawHistogram() {
+      const w = histCanvas.width;
+      const h = histCanvas.height;
+      histCtx.clearRect(0, 0, w, h);
+
+      // Subtle zone dividers
+      histCtx.strokeStyle = "rgba(255,255,255,0.14)";
+      histCtx.lineWidth = 1;
+      [0.25, 0.5, 0.75].forEach((p) => {
+        histCtx.beginPath();
+        histCtx.moveTo(w * p, 0);
+        histCtx.lineTo(w * p, h - 2);
+        histCtx.stroke();
+      });
+
+      const shift = currentEv * 0.14 + filterShift[currentFilter];
+      const bins = 48;
+      const pts = [];
+      for (let i = 0; i < bins; i++) {
+        const x = i / (bins - 1);
+        const shadows = Math.exp(-Math.pow((x - (0.24 + shift)) / 0.13, 2)) * 0.72;
+        const mids = Math.exp(-Math.pow((x - (0.50 + shift)) / 0.18, 2)) * 0.88;
+        const highs = Math.exp(-Math.pow((x - (0.76 + shift)) / 0.11, 2)) * 0.56;
+        const v = Math.min(1, shadows + mids + highs);
+        pts.push({ x: x * w, y: (h - 4) - v * (h - 10) });
+      }
+
+      const grad = histCtx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, "rgba(245,247,250,0.44)");
+      grad.addColorStop(1, "rgba(245,247,250,0.03)");
+
+      histCtx.beginPath();
+      histCtx.moveTo(0, h - 3);
+      pts.forEach((p) => histCtx.lineTo(p.x, p.y));
+      histCtx.lineTo(w, h - 3);
+      histCtx.closePath();
+      histCtx.fillStyle = grad;
+      histCtx.fill();
+
+      histCtx.beginPath();
+      pts.forEach((p, idx) => (idx === 0 ? histCtx.moveTo(p.x, p.y) : histCtx.lineTo(p.x, p.y)));
+      histCtx.strokeStyle = "rgba(245,247,250,0.92)";
+      histCtx.lineWidth = 2;
+      histCtx.stroke();
+
+      // Mean dot
+      const meanX = Math.max(4, Math.min(w - 4, (0.5 + shift) * w));
+      histCtx.fillStyle = "#FFC83D";
+      histCtx.beginPath();
+      histCtx.arc(meanX, h - 3, 3.2, 0, Math.PI * 2);
+      histCtx.fill();
+
+      // Clip / Low warning
+      histCard.classList.remove("clip", "low");
+      histBadge.className = "hist-badge";
+      histBadge.textContent = "";
+      if (currentEv >= 1.2) {
+        histCard.classList.add("clip");
+        histBadge.textContent = "CLIP";
+      } else if (currentEv <= -1.2) {
+        histCard.classList.add("low");
+        histBadge.classList.add("low");
+        histBadge.textContent = "LOW";
+      }
+    }
+
+    function setFilter(name) {
+      currentFilter = name;
+      document.querySelectorAll(".f-chip").forEach((b) => {
+        b.classList.toggle("active", b.dataset.filter === name);
+      });
+      updateScene();
+    }
+
+    document.querySelectorAll(".f-chip").forEach((btn) => {
+      btn.addEventListener("click", () => setFilter(btn.dataset.filter));
+    });
+
+    document.querySelectorAll("[data-select-filter]").forEach((tile) => {
+      tile.addEventListener("click", () => {
+        setFilter(tile.dataset.selectFilter);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    });
+
+    document.querySelectorAll(".z-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        currentZoom = Number(btn.dataset.zoom);
+        document.querySelectorAll(".z-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        updateScene();
+      });
+    });
+
+    document.querySelectorAll(".m-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        stopRec();
+        currentMode = btn.dataset.mode;
+        document.querySelectorAll(".m-btn").forEach((b) => {
+          b.classList.remove("active", "photo", "video");
+        });
+        btn.classList.add("active", currentMode);
+        mockShutter.classList.toggle("video", currentMode === "video");
+        document.getElementById("filterRow").style.opacity = currentMode === "photo" ? "1" : "0.35";
+      });
+    });
+
+    function stopRec() {
+      isRecording = false;
+      clearInterval(recTimer);
+      recSeconds = 0;
+      recPill.classList.remove("on");
+      mockShutter.classList.remove("recording");
+      recTime.textContent = "00:00";
+    }
+
+    mockShutter.addEventListener("click", () => {
+      if (currentMode === "photo") {
+        scene.style.opacity = "0.25";
+        setTimeout(() => (scene.style.opacity = "1"), 110);
+      } else {
+        if (isRecording) {
+          stopRec();
+        } else {
+          isRecording = true;
+          recPill.classList.add("on");
+          mockShutter.classList.add("recording");
+          recTimer = setInterval(() => {
+            recSeconds++;
+            const m = String(Math.floor(recSeconds / 60)).padStart(2, "0");
+            const s = String(recSeconds % 60).padStart(2, "0");
+            recTime.textContent = `${m}:${s}`;
+          }, 1000);
+        }
+      }
+    });
+
+    mockGridBtn.addEventListener("click", () => {
+      const on = gridOverlay.classList.toggle("on");
+      mockGridBtn.classList.toggle("active", on);
+    });
+
+    evSlider.addEventListener("input", () => {
+      currentEv = parseFloat(evSlider.value);
+      updateScene();
+    });
+
+    updateScene();
+  </script>
+</body>
+</html>
